@@ -1,50 +1,50 @@
-# App catalog
+# Universal-dashboard- (App catalog)
 
-The list of apps every workspace sees in the **App Store** inside Paperclip.
-The store (the Paperclip plugin in
-[`CultureReset/saas-cybercheck`](https://github.com/CultureReset/saas-cybercheck))
-reads [`catalog.json`](catalog.json) from this repo's `main` branch. Change this
-file and every workspace's store changes within a minute.
+**What it is.** A tiny config repo: one JSON file, `catalog.json`, that is the list of apps shown in the App Store inside Paperclip. The repo name ("Universal-dashboard-") does not match its contents; there is no dashboard code here.
 
-```json
-{ "apps": [ { "id": "faq", "version": "1.0.0", "name": "FAQ", ... }, ... ] }
-```
+**What it does.** The App Store plugin in `CultureReset/saas-cybercheck` reads `catalog.json` from this repo's `main` branch, so a change to the file changes every workspace's store within about a minute (per the earlier README). A GitHub Action validates the file on every push.
 
-Each entry is a **Modular app manifest**, the same format as
-`CultureReset/App-build-` (`src/lib/modules/spec.ts`): the fields, lists,
-settings and permissions an app has. Apps are descriptions, never code, so one
-app cannot break another or reach outside its own data.
+**Status.** Working but empty. `catalog.json` is `{ "apps": [] }`. It has 2 commits, both from 2026-10-01. Nothing since.
 
-The catalog starts empty. Nothing is listed until you add it.
+## Where it fits
 
-## Publish a new app
+It belongs to the app-store design in the A NEXT GENT line: the store (in `saas-cybercheck`, a Paperclip plugin) lists apps described by "Modular app manifests", the format used by `CultureReset/App-build-` (`src/lib/modules/spec.ts`). I did not open those repos. Apps are descriptions (fields, lists, settings, permissions), not code. The first commit filled the catalog with ten built-in Modular apps (such as Listings), and the second commit emptied it again because the apps "were added without being asked for"; the store contents are meant to be the owner's call.
 
-Add an entry to `apps`. It needs a unique `id` (kebab-case), a `version`
-(`1.0.0`), and the rest of the manifest. It shows up in every workspace's Store
-tab, ready to add.
+## How it works
 
-## Push an update to everyone
+1. The store fetches `catalog.json` from `main`.
+2. To publish an app, add an entry with a unique kebab-case `id`, a `version` and the rest of the manifest.
+3. To push an update, change the entry and raise its `version`. Workspaces see "Update available"; if the new version asks for a permission not yet granted, the owner must accept it first.
+4. To remove an app, delete its entry. Workspaces that have it keep it, marked "no longer in the store, still works".
+5. `.github/workflows/check.yml` checks out this repo and `CultureReset/saas-cybercheck`, then runs `node .store/dist/check-catalog.js catalog.json` on Node 24. A broken entry is skipped by the store rather than breaking it.
 
-Change the app's entry and **raise its `version`** (`1.0.0` → `1.1.0`). Every
-workspace that has the app sees **Update available**. If the new version asks
-for a permission the workspace has not granted, the owner has to accept it
-before the update applies; nothing is widened silently.
+## What's inside
 
-## Take an app out of the store
+| Path | Contents |
+|---|---|
+| `catalog.json` | `{ "apps": [] }`, no apps listed |
+| `.github/workflows/check.yml` | catalog validation on every push and pull request |
+| `README.md` | this file (replaces the earlier README about publishing apps; its instructions are kept above) |
 
-Delete its entry. Workspaces that already have it keep it at the version they
-have, marked "no longer in the store, still works". New workspaces can no
-longer add it.
+## Run / deploy
 
-## Check before you publish
-
-Every push runs [`check.yml`](.github/workflows/check.yml), which validates the
-whole file with the store's own checker. Locally:
+No build and no server. To validate locally:
 
 ```bash
 git clone https://github.com/CultureReset/saas-cybercheck ../saas-cybercheck
 node ../saas-cybercheck/dist/check-catalog.js catalog.json
 ```
 
-A broken entry is never shown: the store skips it and keeps the rest, so one
-bad edit cannot take the store down.
+No env vars. The workflow needs the checker's `dist/` folder to exist in `saas-cybercheck`; I did not verify that it does.
+
+## Last month
+
+No commits since 2026-11-07. Full history: 2026-10-01 add the catalog with 10 Modular app manifests (about 1,100 lines) plus the check workflow and README; 2026-10-01 empty the catalog.
+
+## Gaps and risks
+
+- The catalog is empty, so the store lists nothing from here.
+- The name does not describe the content; easy to confuse with the dashboard repos.
+- The check depends on a built `dist/check-catalog.js` in another repo, which can break this repo's CI if that repo changes.
+- The ten removed manifests can still be recovered from commit `11ed704`.
+- No secrets.
